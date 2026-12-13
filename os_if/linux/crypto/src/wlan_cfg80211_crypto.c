@@ -28,7 +28,7 @@
 #include <wlan_objmgr_peer_obj.h>
 #include <wlan_crypto_def_i.h>
 #include <wlan_crypto_obj_mgr_i.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include <wlan_nl_to_crypto_params.h>
 #include "wlan_cfg80211_crypto.h"
 #include <wlan_cfg80211.h>

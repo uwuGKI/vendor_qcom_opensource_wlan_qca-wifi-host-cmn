@@ -28,7 +28,7 @@
 #include <linux/version.h>
 #include <linux/netdevice.h>
 #include <net/netlink.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include <qca_vendor.h>
 #include <qdf_nbuf.h>
 #include "qal_devcfg.h"

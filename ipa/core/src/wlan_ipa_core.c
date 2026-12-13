@@ -29,7 +29,7 @@
 #include "qdf_platform.h"
 #include <wmi_unified_param.h>
 #include <wlan_osif_priv.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #ifdef QCA_LL_TX_FLOW_CONTROL_V2
 #include <cdp_txrx_flow_ctrl_v2.h>
 #include <cdp_txrx_peer_ops.h>

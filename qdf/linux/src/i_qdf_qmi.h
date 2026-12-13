@@ -26,7 +26,7 @@
 
 #ifdef WLAN_QMI
 
-#include <linux/soc/qcom/qmi.h>
+#include <platform/linux/soc/qcom/qmi.h>
 #include <linux/net.h>
 #include <linux/types.h>
 #include <qdf_types.h>

@@ -26,7 +26,7 @@
 
 /* Include Files */
 #include <qdf_types.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 
 /**
  * __qal_devcfg_send_response() - send devcfg response

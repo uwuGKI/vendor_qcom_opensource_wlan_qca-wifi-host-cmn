@@ -20,7 +20,7 @@
  * DOC: implementation of the driver FTM functions interfacing with linux kernel
  */
 
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include <qdf_util.h>
 #include <wlan_objmgr_pdev_obj.h>
 #include <wlan_cfg80211.h>

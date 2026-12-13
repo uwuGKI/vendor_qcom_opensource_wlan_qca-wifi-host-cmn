@@ -29,7 +29,7 @@
 #include <crypto/aes.h>
 #include <crypto/skcipher.h>
 #include <crypto/aead.h>
-#include <linux/ieee80211.h>
+#include <platform/linux/ieee80211.h>
 #include <qdf_module.h>
 
 /* Function Definitions and Documentation */

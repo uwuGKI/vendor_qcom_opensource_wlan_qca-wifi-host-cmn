@@ -35,7 +35,7 @@
 #include <wni_api.h>
 #include <wlan_ptt_sock_svc.h>
 #include <linux/wireless.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include <pld_common.h>
 #include <linux/rtnetlink.h>
 #include <linux/semaphore.h>

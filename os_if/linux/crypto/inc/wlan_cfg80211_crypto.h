@@ -23,7 +23,7 @@
 
 #ifndef _WLAN_CFG80211_CRYPTO_H_
 #define _WLAN_CFG80211_CRYPTO_H_
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include "wlan_crypto_global_def.h"
 /**
  * wlan_cfg80211_set_default_key() - to set the default key to be used

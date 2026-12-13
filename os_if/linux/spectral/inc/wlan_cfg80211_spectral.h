@@ -25,7 +25,7 @@
 
 #include <linux/version.h>
 #include <linux/netdevice.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include <qca_vendor.h>
 #include <qdf_list.h>
 #include <qdf_types.h>

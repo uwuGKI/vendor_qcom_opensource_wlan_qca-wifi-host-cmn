@@ -23,7 +23,7 @@
 #include "wlan_utility.h"
 #include <wlan_cmn.h>
 #include "wlan_osif_priv.h"
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include <qdf_module.h>
 #include <wlan_vdev_mlme_api.h>
 #include "cfg_ucfg_api.h"

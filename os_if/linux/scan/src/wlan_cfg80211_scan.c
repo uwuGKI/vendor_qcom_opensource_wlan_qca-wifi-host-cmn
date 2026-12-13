@@ -26,7 +26,7 @@
 #include <qdf_module.h>
 #include <linux/wireless.h>
 #include <linux/netdevice.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 #include <wlan_scan_utils_api.h>
 #include <wlan_cfg80211.h>
 #include <wlan_cfg80211_scan.h>

@@ -22,8 +22,8 @@
  */
 
 #include <linux/version.h>
-#include <linux/nl80211.h>
-#include <net/cfg80211.h>
+#include <platform/uapi/linux/nl80211.h>
+#include <platform/net/cfg80211.h>
 #include <wlan_osif_priv.h>
 #include "osif_cm_rsp.h"
 #include <osif_cm_util.h>

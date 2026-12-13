@@ -27,7 +27,7 @@
 #include <linux/version.h>
 #include <linux/netdevice.h>
 #include <net/netlink.h>
-#include <net/cfg80211.h>
+#include <platform/net/cfg80211.h>
 
 #if defined(WIFI_POS_CONVERGED) && defined(WLAN_FEATURE_RTT_11AZ_SUPPORT)
 void
