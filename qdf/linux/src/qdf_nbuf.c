@@ -6313,7 +6313,7 @@ void __qdf_nbuf_add_rx_frag(__qdf_frag_t buf, __qdf_nbuf_t nbuf,
 
 	if (unlikely(take_frag_ref)) {
 		qdf_frag_count_inc(QDF_NBUF_FRAG_DEBUG_COUNT_ONE);
-		skb_frag_ref(nbuf, nr_frag);
+		get_page(skb_frag_page(&skb_shinfo(nbuf)->frags[nr_frag]));
 	}
 }
 

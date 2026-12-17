@@ -78,14 +78,14 @@ static int hif_rxthread_napi_poll(struct napi_struct *napi, int budget)
  *
  * Return: None
  */
-static void hif_init_rx_thread_napi(struct qca_napi_info *napii)
+static int hif_init_rx_thread_napi(struct qca_napi_info *napii)
 {
-	struct qdf_net_if *nd = (struct qdf_net_if *)&napii->rx_thread_netdev;
-
-	qdf_net_if_create_dummy_if(nd);
-	qdf_netif_napi_add(&napii->rx_thread_netdev, &napii->rx_thread_napi,
+	if (QDF_IS_STATUS_ERROR(qdf_net_if_create_dummy_if(&napii->rx_thread_netdev)))
+		return -ENOMEM;
+	qdf_netif_napi_add(napii->rx_thread_netdev, &napii->rx_thread_napi,
 			   hif_rxthread_napi_poll, 64);
 	qdf_napi_enable(&napii->rx_thread_napi);
+	return 0;
 }
 
 /**
@@ -96,11 +96,17 @@ static void hif_init_rx_thread_napi(struct qca_napi_info *napii)
  */
 static void hif_deinit_rx_thread_napi(struct qca_napi_info *napii)
 {
+	if (!napii->rx_thread_netdev)
+		return;
+	qdf_napi_disable(&napii->rx_thread_napi);
 	qdf_netif_napi_del(&napii->rx_thread_napi);
+	free_netdev(napii->rx_thread_netdev);
+	napii->rx_thread_netdev = NULL;
 }
 #else /* RECEIVE_OFFLOAD */
-static void hif_init_rx_thread_napi(struct qca_napi_info *napii)
+static int hif_init_rx_thread_napi(struct qca_napi_info *napii)
 {
+	return 0;
 }
 
 static void hif_deinit_rx_thread_napi(struct qca_napi_info *napii)
@@ -203,24 +209,29 @@ int hif_napi_create(struct hif_opaque_softc   *hif_ctx,
 		if (napii->irq < 0)
 			hif_warn("bad IRQ value for CE %d: %d", i, napii->irq);
 
-		qdf_net_if_create_dummy_if((struct qdf_net_if *)&napii->netdev);
+		if (QDF_IS_STATUS_ERROR(qdf_net_if_create_dummy_if(&napii->netdev))) {
+			rc = -ENOMEM;
+			goto napii_free;
+		}
 
 		NAPI_DEBUG("adding napi=%pK to netdev=%pK (poll=%pK, bdgt=%d)",
-			   &(napii->napi), &(napii->netdev), poll, budget);
-		qdf_netif_napi_add(&(napii->netdev), &(napii->napi),
+			   &(napii->napi), napii->netdev, poll, budget);
+		qdf_netif_napi_add(napii->netdev, &(napii->napi),
 				   poll, budget);
 
 		NAPI_DEBUG("after napi_add");
 		NAPI_DEBUG("napi=0x%pK, netdev=0x%pK",
-			   &(napii->napi), &(napii->netdev));
+			   &(napii->napi), napii->netdev);
 		NAPI_DEBUG("napi.dev_list.prev=0x%pK, next=0x%pK",
 			   napii->napi.dev_list.prev,
 			   napii->napi.dev_list.next);
 		NAPI_DEBUG("dev.napi_list.prev=0x%pK, next=0x%pK",
-			   napii->netdev.napi_list.prev,
-			   napii->netdev.napi_list.next);
+			   napii->netdev->napi_list.prev,
+			   napii->netdev->napi_list.next);
 
-		hif_init_rx_thread_napi(napii);
+		rc = hif_init_rx_thread_napi(napii);
+		if (rc)
+			goto napii_free;
 		napii->lro_ctx = qdf_lro_init();
 		NAPI_DEBUG("Registering LRO for ce_id %d NAPI callback for %d lro_ctx %pK\n",
 				i, napii->id, napii->lro_ctx);
@@ -247,8 +258,16 @@ napii_free:
 	for (i = 0; i < hif->ce_count; i++) {
 		napii = napid->napis[i];
 		napid->napis[i] = NULL;
-		if (napii)
+		if (napii) {
+			hif_deinit_rx_thread_napi(napii);
+			if (napii->netdev) {
+				qdf_netif_napi_del(&napii->napi);
+				free_netdev(napii->netdev);
+			}
+			qdf_lro_deinit(napii->lro_ctx);
 			qdf_mem_free(napii);
+		}
+		napid->ce_map &= ~(0x01 << i);
 	}
 
 hnc_err:
@@ -364,7 +383,7 @@ int hif_napi_destroy(struct hif_opaque_softc *hif_ctx,
 		}
 
 
-		if (hif->napi_data.state == HIF_NAPI_CONF_UP) {
+		if (hif->napi_data.state & HIF_NAPI_CONF_UP) {
 			if (force) {
 				qdf_napi_disable(&(napii->napi));
 				hif_debug("NAPI entry %d force disabled", id);
@@ -380,11 +399,13 @@ int hif_napi_destroy(struct hif_opaque_softc *hif_ctx,
 				  napii->napi.dev_list.prev,
 				  napii->napi.dev_list.next);
 			NAPI_DEBUG("dev.napi_l.prv=0x%pK, next=0x%pK",
-				   napii->netdev.napi_list.prev,
-				   napii->netdev.napi_list.next);
+				   napii->netdev->napi_list.prev,
+				   napii->netdev->napi_list.next);
 
 			qdf_lro_deinit(napii->lro_ctx);
 			qdf_netif_napi_del(&(napii->napi));
+			free_netdev(napii->netdev);
+			napii->netdev = NULL;
 			hif_deinit_rx_thread_napi(napii);
 
 			napid->ce_map &= ~(0x01 << ce);

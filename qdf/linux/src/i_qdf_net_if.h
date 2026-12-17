@@ -30,6 +30,7 @@
 #include <qdf_util.h>
 #include <linux/netdevice.h>
 
+
 struct qdf_net_if;
 
 /**
@@ -41,13 +42,12 @@ struct qdf_net_if;
  * Return: QDF_STATUS_SUCCESS on success
  */
 static inline QDF_STATUS
-__qdf_net_if_create_dummy_if(struct qdf_net_if *nif)
+__qdf_net_if_create_dummy_if(struct net_device **nif)
 {
-	int ret;
-
-	ret = init_dummy_netdev((struct net_device *)nif);
-
-	return qdf_status_from_os_return(ret);
+	if (!nif)
+		return QDF_STATUS_E_INVAL;
+	*nif = alloc_netdev_dummy(0);
+	return *nif ? QDF_STATUS_SUCCESS : QDF_STATUS_E_NOMEM;
 }
 
 /**
@@ -202,7 +202,7 @@ static inline void
 __qdf_netif_napi_add(struct net_device *netdev, struct napi_struct *napi,
 		     int (*poll)(struct napi_struct *, int), int weight)
 {
-	netif_napi_add(netdev, napi, poll, weight);
+	netif_napi_add_weight(netdev, napi, poll, weight);
 }
 #endif
 

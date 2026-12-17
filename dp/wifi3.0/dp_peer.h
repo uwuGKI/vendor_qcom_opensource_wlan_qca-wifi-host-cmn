@@ -106,19 +106,18 @@ QDF_STATUS dp_peer_get_ref(struct dp_soc *soc,
 }
 
 /**
- * __dp_peer_get_ref_by_id() - Returns peer object given the peer id
+ * dp_peer_get_ref_by_id_reason() - Get a peer and report lookup failures
  *
  * @soc		: core DP soc context
  * @peer_id	: peer id from peer object can be retrieved
  * @mod_id	: module id
+ * @reason	: optional failure reason, valid only on a NULL return
  *
  * Return: struct dp_peer*: Pointer to DP peer object
  */
 static inline struct dp_peer *
-__dp_peer_get_ref_by_id(struct dp_soc *soc,
-			uint16_t peer_id,
-			enum dp_mod_id mod_id)
-
+dp_peer_get_ref_by_id_reason(struct dp_soc *soc, uint16_t peer_id,
+			     enum dp_mod_id mod_id, const char **reason)
 {
 	struct dp_peer *peer;
 
@@ -127,12 +126,26 @@ __dp_peer_get_ref_by_id(struct dp_soc *soc,
 				soc->peer_id_to_obj_map[peer_id];
 	if (!peer ||
 	    (dp_peer_get_ref(soc, peer, mod_id) != QDF_STATUS_SUCCESS)) {
+		/* Sample the original lookup, never retry after ID reuse. */
+		if (reason) {
+			if (peer_id >= soc->max_peer_id)
+				*reason = "out-of-range";
+			else
+				*reason = peer ? "zero-ref" : "empty-slot";
+		}
 		qdf_spin_unlock_bh(&soc->peer_map_lock);
 		return NULL;
 	}
 
 	qdf_spin_unlock_bh(&soc->peer_map_lock);
 	return peer;
+}
+
+static inline struct dp_peer *
+__dp_peer_get_ref_by_id(struct dp_soc *soc, uint16_t peer_id,
+			enum dp_mod_id mod_id)
+{
+	return dp_peer_get_ref_by_id_reason(soc, peer_id, mod_id, NULL);
 }
 
 /**

@@ -404,8 +404,6 @@ QDF_STATUS wlan_regulatory_pdev_obj_created_notification(
 	pdev_priv_obj->chan_list_recvd =
 		psoc_priv_obj->chan_list_recvd[phy_id];
 
-	reg_init_indoor_channel_list(pdev);
-
 	status = wlan_objmgr_pdev_component_obj_attach(
 			pdev, WLAN_UMAC_COMP_REGULATORY, pdev_priv_obj,
 			QDF_STATUS_SUCCESS);
@@ -414,6 +412,14 @@ QDF_STATUS wlan_regulatory_pdev_obj_created_notification(
 		qdf_mem_free(pdev_priv_obj);
 		return status;
 	}
+
+	/*
+	 * reg_get_pdev_obj() resolves the component object, which is
+	 * attached above: initialise the indoor concurrency list only
+	 * after the attach or the call silently returns on a NULL
+	 * private object and leaves the list zero-filled.
+	 */
+	reg_init_indoor_channel_list(pdev);
 
 	reg_compute_pdev_current_chan_list(pdev_priv_obj);
 

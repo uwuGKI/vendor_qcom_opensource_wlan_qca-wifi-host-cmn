@@ -2880,9 +2880,14 @@ static inline struct dp_peer *dp_peer_find_add_id(struct dp_soc *soc,
 	DP_PEER_INFO_PARAMS_INIT(&peer_info, vdev_id, peer_mac_addr,
 				 false, peer_type);
 	peer = dp_peer_hash_find_wrapper(soc, &peer_info, DP_MOD_ID_CONFIG);
-	dp_peer_err("%pK: peer %pK ID %d vid %d mac " QDF_MAC_ADDR_FMT,
-		    soc, peer, peer_id, vdev_id,
-		    QDF_MAC_ADDR_REF(peer_mac_addr));
+	if (peer)
+		dp_peer_info("%pK: peer %pK ID %d vid %d mac " QDF_MAC_ADDR_FMT " lookup hit",
+			     soc, peer, peer_id, vdev_id,
+			     QDF_MAC_ADDR_REF(peer_mac_addr));
+	else
+		dp_peer_err("peer ID %d vid %d mac " QDF_MAC_ADDR_FMT " lookup miss",
+			    peer_id, vdev_id,
+			    QDF_MAC_ADDR_REF(peer_mac_addr));
 
 	if (peer) {
 		/* peer's ref count was already incremented by
@@ -3234,6 +3239,7 @@ dp_rx_peer_unmap_handler(struct dp_soc *soc, uint16_t peer_id,
 {
 	struct dp_peer *peer;
 	struct dp_vdev *vdev = NULL;
+	const char *reason;
 
 	DP_STATS_INC(soc, t2h_msg_stats.peer_unmap, 1);
 
@@ -3246,7 +3252,8 @@ dp_rx_peer_unmap_handler(struct dp_soc *soc, uint16_t peer_id,
 			return;
 	}
 
-	peer = __dp_peer_get_ref_by_id(soc, peer_id, DP_MOD_ID_HTT);
+	peer = dp_peer_get_ref_by_id_reason(soc, peer_id, DP_MOD_ID_HTT,
+					    &reason);
 
 	/*
 	 * Currently peer IDs are assigned for vdevs as well as peers.
@@ -3254,8 +3261,8 @@ dp_rx_peer_unmap_handler(struct dp_soc *soc, uint16_t peer_id,
 	 * in peer_id_to_obj_map will be NULL.
 	 */
 	if (!peer) {
-		dp_err("Received unmap event for invalid peer_id %u",
-		       peer_id);
+		dp_err("Received unmap event for invalid peer_id %u vid %u wds %u reason %s",
+		       peer_id, vdev_id, is_wds, reason);
 		DP_STATS_INC(soc, t2h_msg_stats.invalid_peer_unmap, 1);
 		return;
 	}

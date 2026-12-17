@@ -642,8 +642,14 @@ void dp_tx_flow_pool_unmap_handler(struct dp_pdev *pdev, uint8_t flow_id,
 	dp_info("pool status: %d", pool->status);
 
 	if (pool->status == FLOW_POOL_INACTIVE) {
-		dp_err("flow pool id: %d is inactive, ignore unmap",
-			flow_pool_id);
+		/*
+		 * A vdev teardown may already have deleted the pool by the
+		 * time FW sends this UNMAP. The event is intentionally
+		 * ignored, so keep it out of the error log; the
+		 * pool_unmap_count stat still records it.
+		 */
+		dp_info_rl("flow pool id: %d is inactive, ignore unmap",
+			   flow_pool_id);
 		return;
 	}
 

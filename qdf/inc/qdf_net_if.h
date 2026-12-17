@@ -41,7 +41,7 @@ struct qdf_net_if;
  * Return: QDF_STATUS_SUCCESS on success
  */
 QDF_STATUS
-qdf_net_if_create_dummy_if(struct qdf_net_if *nif);
+qdf_net_if_create_dummy_if(struct net_device **nif);
 
 /**
  * qdf_net_if_get_dev_by_name() - Find a network device by its name
@@ -132,7 +132,7 @@ qdf_net_update_net_device_dev_addr(struct net_device *ndev,
 				   size_t len);
 #else /* ENHANCED_OS_ABSTRACTION */
 static inline QDF_STATUS
-qdf_net_if_create_dummy_if(struct qdf_net_if *nif)
+qdf_net_if_create_dummy_if(struct net_device **nif)
 {
 	return __qdf_net_if_create_dummy_if(nif);
 }

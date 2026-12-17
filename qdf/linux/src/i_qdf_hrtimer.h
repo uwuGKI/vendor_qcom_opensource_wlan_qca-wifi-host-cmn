@@ -163,8 +163,7 @@ static inline void  __qdf_hrtimer_init(__qdf_hrtimer_data_t *timer,
 		mode |= HRTIMER_MODE_SOFT;
 
 	hrt_mode = __qdf_hrtimer_get_mode(mode);
-	hrtimer_init(hrtimer, clock, hrt_mode);
-	hrtimer->function = __qdf_hrtimer_cb;
+	hrtimer_setup(hrtimer, __qdf_hrtimer_cb, clock, hrt_mode);
 }
 #else
 static inline void  __qdf_hrtimer_init(__qdf_hrtimer_data_t *timer,
@@ -182,8 +181,7 @@ static inline void  __qdf_hrtimer_init(__qdf_hrtimer_data_t *timer,
 	timer->cb_ctx = timer;
 
 	if (timer->ctx == QDF_CONTEXT_HARDWARE) {
-		hrtimer_init(hrtimer, clock, hrt_mode);
-		hrtimer->function = __qdf_hrtimer_cb;
+		hrtimer_setup(hrtimer, __qdf_hrtimer_cb, clock, hrt_mode);
 	} else if (timer->ctx == QDF_CONTEXT_TASKLET) {
 		tasklet_hrtimer_init(tasklet_hrtimer, cback, clock, hrt_mode);
 	}

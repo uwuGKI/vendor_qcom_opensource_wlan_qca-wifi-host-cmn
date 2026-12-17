@@ -103,6 +103,12 @@ static int nl_srv_bcast_ptt(struct sk_buff *skb)
 #endif
 }
 
+/* Netlink payload. The ANI header and its body form one variable-size frame. */
+struct ptt_nl_payload {
+	int radio;
+	u8 frame[];
+};
+
 /**
  * ptt_sock_send_msg_to_app() - Send nl message to user space
  * wmsg: Message header
@@ -120,7 +126,7 @@ int ptt_sock_send_msg_to_app(tAniHdr *wmsg, int radio, int src_mod, int pid)
 	int err = -1;
 	int payload_len;
 	int tot_msg_len;
-	tAniNlHdr *wnl;
+	struct ptt_nl_payload *payload;
 	struct sk_buff *skb;
 	struct nlmsghdr *nlh;
 	int wmsg_length = be16_to_cpu(wmsg->length);
@@ -131,7 +137,8 @@ int ptt_sock_send_msg_to_app(tAniHdr *wmsg, int radio, int src_mod, int pid)
 			  __func__, radio);
 		return -EINVAL;
 	}
-	payload_len = wmsg_length + sizeof(wnl->radio) + sizeof(*wmsg);
+	/* Preserve the legacy extra header-sized tail for PTT receivers. */
+	payload_len = sizeof(*payload) + wmsg_length + sizeof(*wmsg);
 	tot_msg_len = NLMSG_SPACE(payload_len);
 	skb = dev_alloc_skb(tot_msg_len);
 	if (!skb) {
@@ -150,9 +157,10 @@ int ptt_sock_send_msg_to_app(tAniHdr *wmsg, int radio, int src_mod, int pid)
 		kfree_skb(skb);
 		return -ENOMEM;
 	}
-	wnl = (tAniNlHdr *) nlh;
-	wnl->radio = radio;
-	memcpy(&wnl->wmsg, wmsg, wmsg_length);
+	payload = nlmsg_data(nlh);
+	payload->radio = radio;
+	memcpy(payload->frame, wmsg, wmsg_length);
+	memset(payload->frame + wmsg_length, 0, sizeof(*wmsg));
 #ifdef PTT_SOCK_DEBUG_VERBOSE
 	ptt_sock_dump_buf((const unsigned char *)skb->data, skb->len);
 #endif

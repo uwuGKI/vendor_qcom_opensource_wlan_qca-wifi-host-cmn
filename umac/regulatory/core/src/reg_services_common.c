@@ -2818,7 +2818,7 @@ static inline bool BAND_6G_PRESENT(uint8_t band_mask)
  * Get the given channel list and number of channels from the current channel
  * list based on input band bitmap.
  *
- * Return: Number of channels, else 0 to indicate error
+ * Return: Number of matching channels, possibly zero
  */
 static uint16_t
 reg_get_band_from_cur_chan_list(struct wlan_objmgr_pdev *pdev,
@@ -2857,11 +2857,6 @@ reg_get_band_from_cur_chan_list(struct wlan_objmgr_pdev *pdev,
 				num_channels++;
 			}
 		}
-	}
-
-	if (!num_channels) {
-		reg_err("Failed to retrieve the channel list");
-		return 0;
 	}
 
 	return num_channels;
@@ -3672,7 +3667,7 @@ reg_update_conn_chan_list(struct wlan_objmgr_pdev *pdev,
 
 	if (!pcl_ch) {
 		reg_err("pcl_ch invalid");
-		return QDF_STATUS_E_FAILURE;
+		return QDF_STATUS_E_NOMEM;
 	}
 
 	weight_list = qdf_mem_malloc(NUM_CHANNELS *
@@ -3681,7 +3676,7 @@ reg_update_conn_chan_list(struct wlan_objmgr_pdev *pdev,
 	if (!weight_list) {
 		reg_err("weight_list invalid");
 		qdf_mem_free(pcl_ch);
-		return QDF_STATUS_E_FAILURE;
+		return QDF_STATUS_E_NOMEM;
 	}
 
 	psoc = wlan_pdev_get_psoc(pdev);
@@ -3760,9 +3755,14 @@ reg_get_usable_channel_con_filter(struct wlan_objmgr_pdev *pdev,
 						  req_msg.band_mask, count);
 			iface_mode_mask &= ~(1 << IFTYPE_NAN);
 		} else {
-			reg_err("invalid mode");
+			/* P2P_DEVICE has no separate concurrency list. Keep
+			 * results already selected by the other filters.
+			 */
 			break;
 		}
+		/* Do not let a later mode hide an earlier policy lookup failure. */
+		if (QDF_IS_STATUS_ERROR(status))
+			return status;
 	}
 	return status;
 }
@@ -3854,11 +3854,11 @@ reg_skip_invalid_chan_freq(struct wlan_objmgr_pdev *pdev,
 		return QDF_STATUS_E_FAILURE;
 	}
 
-	ucfg_mlme_get_etsi_srd_chan_in_master_mode(psoc,
-						   &enable_srd_chan);
+	status = ucfg_mlme_get_etsi_srd_chan_in_master_mode(psoc,
+							    &enable_srd_chan);
 	if (QDF_IS_STATUS_ERROR(status)) {
 		reg_err("failed to get srd chan info");
-		return QDF_STATUS_E_FAILURE;
+		return status;
 	}
 
 	status = ucfg_mlme_get_dfs_master_capability(psoc, &dfs_master_capable);
@@ -4126,37 +4126,53 @@ wlan_reg_get_usable_channel(struct wlan_objmgr_pdev *pdev,
 			    struct get_usable_chan_res_params *res_msg,
 			    uint32_t *usable_channels)
 {
+	struct wlan_regulatory_pdev_priv_obj *pdev_priv_obj;
 	struct regulatory_channel *chan_list;
 	QDF_STATUS status = QDF_STATUS_SUCCESS;
 
+	if (!pdev || !usable_channels || !res_msg ||
+	    !(req_msg.band_mask & REG_BAND_MASK_ALL) ||
+	    !reg_calculate_mode_mask(req_msg.iface_mode_mask))
+		return QDF_STATUS_E_INVAL;
+
+	/* reg_get_band_channel_list() returns zero for both a missing pdev
+	 * object and a valid empty set. Check the object before enumerating.
+	 */
+	pdev_priv_obj = reg_get_pdev_obj(pdev);
+	if (!IS_VALID_PDEV_REG_OBJ(pdev_priv_obj)) {
+		reg_err("reg pdev priv obj is NULL");
+		return QDF_STATUS_E_FAILURE;
+	}
+	*usable_channels = 0;
 	chan_list = qdf_mem_malloc(NUM_CHANNELS *
 			sizeof(*chan_list));
 
 	if (!chan_list) {
 		reg_err("chan_list invalid");
-		return QDF_STATUS_E_FAILURE;
+		return QDF_STATUS_E_NOMEM;
 	}
 
 	if ((req_msg.filter_mask & 1 << FILTER_CELLULAR_COEX) ||
 	    (!(req_msg.filter_mask & 1 << FILTER_CELLULAR_COEX) &&
 	     !(req_msg.filter_mask & 1 << FILTER_WLAN_CONCURRENCY))) {
-		*usable_channels = reg_get_band_channel_list(pdev,
-							     req_msg.band_mask,
-							     chan_list);
+		*usable_channels = reg_get_band_from_cur_chan_list(
+			pdev, req_msg.band_mask, chan_list,
+			pdev_priv_obj->cur_chan_list);
 		status =
 		reg_add_usable_channel_to_resp(pdev, res_msg,
 					       req_msg.iface_mode_mask,
 					       chan_list, usable_channels);
-		if (QDF_IS_STATUS_ERROR(status)) {
-			qdf_mem_free(chan_list);
-			return status;
-		}
+		if (QDF_IS_STATUS_ERROR(status))
+			goto out;
 	}
 
-	if (req_msg.filter_mask & 1 << FILTER_WLAN_CONCURRENCY)
+	if (req_msg.filter_mask & 1 << FILTER_WLAN_CONCURRENCY) {
 		status =
 		reg_get_usable_channel_con_filter(pdev, req_msg, res_msg,
 						  usable_channels);
+		if (QDF_IS_STATUS_ERROR(status))
+			goto out;
+	}
 
 	if (req_msg.filter_mask & 1 << FILTER_CELLULAR_COEX)
 		status =
@@ -4169,6 +4185,7 @@ wlan_reg_get_usable_channel(struct wlan_objmgr_pdev *pdev,
 						 chan_list, usable_channels);
 	reg_debug("usable chan count is %d", *usable_channels);
 
+out:
 	qdf_mem_free(chan_list);
 	return status;
 }

@@ -186,7 +186,7 @@ typedef __le64 __qdf_le64_t;
 typedef __be16 __qdf_be16_t;
 typedef __be32 __qdf_be32_t;
 typedef __be64 __qdf_be64_t;
-typedef struct net_device __qdf_dummy_netdev_t;
+typedef struct net_device *__qdf_dummy_netdev_t;
 
 #if defined(IPA_OFFLOAD) && defined(__KERNEL__)
 typedef struct ipa_wdi_buffer_info __qdf_mem_info_t;

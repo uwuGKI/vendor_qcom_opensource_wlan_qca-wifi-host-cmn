@@ -12993,7 +12993,6 @@ dp_get_cfg_capabilities(struct cdp_soc_t *soc_handle,
 	return wlan_cfg_get_dp_caps(soc->wlan_cfg_ctx, dp_caps);
 }
 
-#ifdef FEATURE_AST
 static QDF_STATUS
 dp_peer_teardown_wifi3(struct cdp_soc_t *soc_hdl, uint8_t vdev_id,
 		       uint8_t *peer_mac)
@@ -13011,17 +13010,25 @@ dp_peer_teardown_wifi3(struct cdp_soc_t *soc_hdl, uint8_t vdev_id,
 		return QDF_STATUS_E_FAILURE;
 	}
 
-	dp_peer_update_state(soc, peer, DP_PEER_STATE_LOGICAL_DELETE);
+	/*
+	 * WMA calls teardown before sending the firmware delete. Link peers
+	 * need this transition even without a host AST, both for an early
+	 * delete before MAP and for UNMAP after a successful MAP. STA self
+	 * peers and MLD peers have separate lifetime rules.
+	 */
+	if (!peer->sta_self_peer && !IS_MLO_DP_MLD_PEER(peer))
+		dp_peer_update_state(soc, peer, DP_PEER_STATE_LOGICAL_DELETE);
 
+#ifdef FEATURE_AST
 	qdf_spin_lock_bh(&soc->ast_lock);
 	dp_peer_send_wds_disconnect(soc, peer);
 	dp_peer_delete_ast_entries(soc, peer);
 	qdf_spin_unlock_bh(&soc->ast_lock);
+#endif
 
 	dp_peer_unref_delete(peer, DP_MOD_ID_CDP);
 	return status;
 }
-#endif
 
 #ifndef WLAN_SUPPORT_RX_TAG_STATISTICS
 /**
@@ -14203,11 +14210,7 @@ static struct cdp_cmn_ops dp_ops_cmn = {
 	.txrx_pdev_deinit = dp_pdev_deinit_wifi3,
 	.txrx_peer_create = dp_peer_create_wifi3,
 	.txrx_peer_setup = dp_peer_setup_wifi3,
-#ifdef FEATURE_AST
 	.txrx_peer_teardown = dp_peer_teardown_wifi3,
-#else
-	.txrx_peer_teardown = NULL,
-#endif
 	.txrx_peer_add_ast = dp_peer_add_ast_wifi3,
 	.txrx_peer_update_ast = dp_peer_update_ast_wifi3,
 	.txrx_peer_get_ast_info_by_soc = dp_peer_get_ast_info_by_soc_wifi3,
