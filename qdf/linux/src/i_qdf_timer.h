@@ -156,7 +156,7 @@ static inline bool __qdf_timer_mod(struct __qdf_timer_t *timer, uint32_t msec)
 
 static inline bool __qdf_timer_stop(struct __qdf_timer_t *timer)
 {
-	return !!del_timer(&timer->os_timer);
+	return !!timer_delete(&timer->os_timer);
 }
 
 static inline void __qdf_timer_free(struct __qdf_timer_t *timer)
