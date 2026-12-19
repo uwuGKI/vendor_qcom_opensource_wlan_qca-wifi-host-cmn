@@ -43,7 +43,7 @@
  * Commit 359745d78351 ("proc: remove PDE_DATA() completely")
  * Replaced PDE_DATA() with pde_data()
  */
-#define pde_data(inode) PDE_DATA(inode)
+#define pde_data(inode) pde_data(inode)
 #endif
 
 #define PKTLOG_DEVNAME_SIZE     32
