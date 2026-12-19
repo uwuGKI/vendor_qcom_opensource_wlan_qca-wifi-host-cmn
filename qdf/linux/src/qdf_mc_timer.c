@@ -802,7 +802,7 @@ QDF_STATUS qdf_mc_timer_stop_sync(qdf_mc_timer_t *timer)
 	timer->state = QDF_TIMER_STATE_STOPPED;
 
 	qdf_spin_unlock_irqrestore(&timer->platform_info.spinlock);
-	del_timer_sync(&(timer->platform_info.timer));
+	timer_delete_sync(&(timer->platform_info.timer));
 
 	qdf_try_allowing_sleep(timer->type);
 

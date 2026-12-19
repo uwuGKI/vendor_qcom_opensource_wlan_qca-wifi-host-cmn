@@ -163,7 +163,7 @@ static inline void __qdf_timer_free(struct __qdf_timer_t *timer)
 {
 	struct timer_list *os_timer = &timer->os_timer;
 
-	del_timer_sync(os_timer);
+	timer_delete_sync(os_timer);
 
 	if (object_is_on_stack(os_timer))
 		timer_destroy_on_stack(os_timer);
@@ -171,7 +171,7 @@ static inline void __qdf_timer_free(struct __qdf_timer_t *timer)
 
 static inline bool __qdf_timer_sync_cancel(struct __qdf_timer_t *timer)
 {
-	return del_timer_sync(&timer->os_timer);
+	return timer_delete_sync(&timer->os_timer);
 }
 
 #endif /* _I_QDF_TIMER_H */
