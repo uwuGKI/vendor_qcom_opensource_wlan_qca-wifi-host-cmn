@@ -49,7 +49,7 @@ struct __qdf_timer_t {
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0)
 static inline void __os_timer_shim(struct timer_list *os_timer)
 {
-	struct __qdf_timer_t *timer = from_timer(timer, os_timer, os_timer);
+	struct __qdf_timer_t *timer = timer_container_of(timer, os_timer, os_timer);
 
 	timer->callback(timer->context);
 }
